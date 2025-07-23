@@ -2,7 +2,7 @@
 import base64, socketserver, threading, sys, time
 from dnslib import DNSRecord, QTYPE, RR, TXT, RCODE, DNSHeader
 
-C2_DOMAIN = "c2lab.local."        # Domain which have NS Server
+C2_DOMAIN = "c2lab.local."        # Own Domain that has NS Server
 LISTEN_IP = "0.0.0.0"
 LISTEN_PORT = 5376
 
