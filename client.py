@@ -44,8 +44,7 @@ def main():
             if cmd:
                 print(f"[>] Got command: {cmd}")
                 try:
-                    output = subprocess.check_output(cmd, shell=True,
-                                                     stderr=subprocess.STDOUT, timeout=30)
+                    output = subprocess.check_output(cmd, shell=False, stderr=subprocess.STDOUT, timeout=30)
                 except subprocess.CalledProcessError as e:
                     output = e.output
                 except Exception as e:
